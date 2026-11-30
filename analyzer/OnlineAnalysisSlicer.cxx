@@ -135,22 +135,17 @@ struct OnlineAnalysisTrigger : fair::mq::Device
         if (Receive(parts, fInputChannelName, 0, 100) > 0) {
             fMsgCount++;
 
-            // Merge all parts into a single aligned buffer
-            size_t total_size = 0;
-            for (const auto& msg : parts) total_size += msg->GetSize();
-            if (total_size == 0) return true;
-
-            size_t n_words = (total_size + 7) / 8;
-            std::vector<uint64_t> merged_buffer(n_words, 0);
-            uint8_t* dest_ptr = reinterpret_cast<uint8_t*>(merged_buffer.data());
-            size_t offset = 0;
+            // The TimeFrameSlicer sends one part per heartbeat frame: a meta block
+            // followed by the slices of that frame. Unpack each part on its own
+            // (merged, only the first part would be read).
+            std::vector<uint64_t> buffer;
             for (const auto& msg : parts) {
-                std::memcpy(dest_ptr + offset, msg->GetData(), msg->GetSize());
-                offset += msg->GetSize();
+                const size_t size = msg->GetSize();
+                if (size == 0) continue;
+                buffer.assign((size + 7) / 8, 0);   // 8-byte aligned copy
+                std::memcpy(buffer.data(), msg->GetData(), size);
+                ProcessTimeFrame(buffer.data(), size);
             }
-
-            // Unpack from merged buffer
-            ProcessTimeFrame(merged_buffer.data(), total_size);
         }
 
         if (fDrawTimer.Check()) {
