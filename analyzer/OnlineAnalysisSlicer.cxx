@@ -372,6 +372,7 @@ if (is_hr) {
         if (fServer) {
             fServer->Register(Form("/FEM_%s", ip_str.c_str()), fMapHitPattern[fem_id]);
             fServer->Register(Form("/FEM_%s", ip_str.c_str()), fMapMultiplicity[fem_id]);
+	    fServer->SetItemField(Form("/FEM_%s/h1_multi_%s", ip_str.c_str(), ip_str.c_str()), "_drawopt", "logy");
             fServer->Register(Form("/FEM_%s", ip_str.c_str()), fMapChTDC[fem_id]);
             fServer->SetItemField(Form("/FEM_%s", ip_str.c_str()), "_monitoring", "1000");
         }
