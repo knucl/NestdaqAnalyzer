@@ -15,7 +15,10 @@
 //   PreRun:   view.Reload(); view.Reset();
 //   per hit:  view.Fill(fem_id, ch, tdc, tot, is_hr);
 //   events:   view.BeginEvent(); ...Fill()...; view.EndEvent();   (optional)
-//   display:  view.UpdateCanvases();
+//
+// The canvases are not repainted here: the browser (JSROOT) draws them from
+// the histograms they hold, and repainting hundreds of pads several times a
+// second took most of the processing time.
 //
 // Reload() re-reads the files only when one of them changed. A map with
 // errors is not used: the previous map stays and every problem is logged
@@ -156,16 +159,6 @@ public:
         }
         s.tdc[bin]->Fill(tdc);
         s.tot[bin]->Fill(tot);
-    }
-
-    void UpdateCanvases()
-    {
-        for (auto& s : fSets) {
-            for (auto* c : s.canvases) {
-                for (int i = 1; i <= 32; ++i) if (auto* pad = c->GetPad(i)) pad->Modified();
-                c->Update();
-            }
-        }
     }
 
     const chmap::DetectorMap& Map() const { return fMap; }

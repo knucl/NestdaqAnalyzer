@@ -380,7 +380,6 @@ if (is_hr) {
     }
     
     void UpdateDisplay() {
-        fDetectorView.UpdateCanvases();
         fMetaMonitor.Update();
         if (gSystem) gSystem->ProcessEvents(); 
     }

@@ -466,7 +466,6 @@ struct OnlineAnalysisNode : fair::mq::Device
                 c->Update();
             }
         }
-        fDetectorView.UpdateCanvases();
         fMetaMonitor.Update();
         if(gSystem) gSystem->ProcessEvents(); 
     }
