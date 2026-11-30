@@ -293,7 +293,7 @@ private:
                                 (s.title + " " + label + " TDC;" + r.tdc_axis + ";counts").c_str(),
                                 r.tdc_bins, r.tdc_min, r.tdc_max);
             s.tot[b] = new TH1F(("h_" + s.name + "_tot_" + tag).c_str(),
-                                (s.title + " " + label + " TOT;TOT;counts").c_str(), 1000, 0, r.tot_max);
+                                (s.title + " " + label + " TOT;TOT;counts").c_str(), r.tot_max, 0, r.tot_max);
             if (fServer) {
                 fServer->Register((s.dir + "/TDC").c_str(), s.tdc[b]);
                 fServer->Register((s.dir + "/TOT").c_str(), s.tot[b]);
