@@ -26,6 +26,17 @@ public:
         std::map<uint32_t, int> fem_types;
     };
 
+    // One FE in the meta block of the TimeFrame.
+    // The TimeFrameSlicer copies the whole heartbeat frame of an FE whose
+    // SubTimeFrame was META (throttling) and only the two heartbeat
+    // delimiters of the others; a META FE is left out of every slice.
+    struct FemStatus {
+        uint32_t fem_id;
+        uint32_t fem_type;
+        uint32_t n_words;   // words in the heartbeat frame of the meta block
+        bool     is_meta;   // n_words != 2
+    };
+
     TFSlicerUnpacker();
     ~TFSlicerUnpacker();
 
@@ -35,6 +46,7 @@ public:
     // Accessors
     const Filter::Header* get_filter_header() const { return m_filter_header; }
     size_t get_num_slices() const;
+    const std::vector<FemStatus>& get_fem_status() const { return m_fem_status; }
     const SliceData& get_slice(size_t index) const;
 
 private:
@@ -44,8 +56,10 @@ private:
     Filter::Header* m_filter_header = nullptr;
     size_t m_num_slices;
     std::vector<SliceData> m_slices;
+    std::vector<FemStatus> m_fem_status;
 
     void parse_slices();
+    void parse_meta_block(const uint8_t* byte_ptr, size_t begin, size_t end);
 };
 
 #endif // TF_SLICER_UNPACKER_H

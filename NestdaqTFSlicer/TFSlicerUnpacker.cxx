@@ -2,6 +2,7 @@
 #include "HeartbeatFrameHeader.h"
 #include <fairlogger/Logger.h>
 #include <iostream>
+#include <algorithm>
 #include <cstring>
 #include <iomanip>
 
@@ -18,6 +19,7 @@ void TFSlicerUnpacker::unpack()
 {
     m_num_slices = 0;
     m_slices.clear();
+    m_fem_status.clear();
 
     if (!m_data || m_size < sizeof(TimeFrame::Header)) {
         LOG(error) << "TFSlicerUnpacker: Invalid data pointer or size too small (" << m_size << ")";
@@ -46,6 +48,9 @@ void TFSlicerUnpacker::unpack()
                    << " Got: 0x" << m_filter_header->magic;
         return;
     }
+
+    // FE status (META or not) from the SubTimeFrames after the filter block, even without triggers
+    parse_meta_block(byte_ptr, offset + m_filter_header->length, std::min<size_t>(tf_header->length, m_size));
 
     uint32_t num_triggers = m_filter_header->numTrigs;
     if (num_triggers == 0) {
@@ -115,6 +120,28 @@ void TFSlicerUnpacker::unpack()
         next_slice_offset += slice_tf_header->length;
     }
     m_num_slices = m_slices.size();
+}
+
+void TFSlicerUnpacker::parse_meta_block(const uint8_t* byte_ptr, size_t begin, size_t end)
+{
+    // The top byte of a magic word may hold a version number.
+    constexpr uint64_t kMagicMask = 0x00FFFFFFFFFFFFFF;
+    size_t cursor = begin;
+    while (cursor + sizeof(SubTimeFrame::Header) <= end) {
+        auto stf = reinterpret_cast<const SubTimeFrame::Header*>(byte_ptr + cursor);
+        if ((stf->magic & kMagicMask) != (SubTimeFrame::MAGIC & kMagicMask) || stf->length == 0) break;
+
+        uint32_t n_words = 0;
+        const size_t hbf_cursor = cursor + stf->hLength;
+        if (hbf_cursor + sizeof(HeartbeatFrame::Header) <= end) {
+            auto hbf = reinterpret_cast<const HeartbeatFrame::Header*>(byte_ptr + hbf_cursor);
+            if ((hbf->magic & kMagicMask) == (HeartbeatFrame::MAGIC & kMagicMask) && hbf->length >= hbf->hLength) {
+                n_words = (hbf->length - hbf->hLength) / sizeof(uint64_t);
+            }
+        }
+        m_fem_status.push_back({stf->femId, stf->femType, n_words, n_words != 2});
+        cursor += stf->length;
+    }
 }
 
 size_t TFSlicerUnpacker::get_num_slices() const

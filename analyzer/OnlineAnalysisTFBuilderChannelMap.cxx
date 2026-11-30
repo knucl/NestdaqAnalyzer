@@ -24,6 +24,7 @@
 #include "KTimer.cxx"
 
 #include "DetectorView.h"
+#include "MetaMonitor.h"
 
 namespace bpo = boost::program_options;
 
@@ -86,6 +87,8 @@ struct OnlineAnalysisNode : fair::mq::Device
         // Detector view: raw TDC/TOT, same ranges as the FEM view; no events in a TimeFrame
         DetectorView::Ranges hr{1000, 0, 600000000.0, 100000.0, "TDC"};
         DetectorView::Ranges lr{1000, 0, 250000.0, 200.0, "TDC"};
+        // META frames: SubTimeFrames the STFBuilder marked META because the FE throttled
+        fMetaMonitor.Configure(fServer, "STF");
         fDetectorView.Configure(fServer, fDefinitionName, fChannelMapName, hr, lr, false);
         fDetectorView.Reload();
 
@@ -113,6 +116,7 @@ struct OnlineAnalysisNode : fair::mq::Device
         }
         
         fDetectorView.Reset();
+        fMetaMonitor.Reset();
 
         fProcessCount = 0;
         LOG(info) << "OnlineAnalysisNode: Histograms reset completed.";
@@ -211,6 +215,7 @@ struct OnlineAnalysisNode : fair::mq::Device
                     if (magic == SubTimeFrame::MAGIC) {
                         auto* pstf = reinterpret_cast<SubTimeFrame::Header*>(current_ptr);
                         current_fem_types[pstf->femId] = pstf->femType;
+                        fMetaMonitor.Count(pstf->femId, pstf->type == SubTimeFrame::META);
                     }
 
                     // 2. Handle Recognized Headers (like SubTimeFrame)
@@ -462,6 +467,7 @@ struct OnlineAnalysisNode : fair::mq::Device
             }
         }
         fDetectorView.UpdateCanvases();
+        fMetaMonitor.Update();
         if(gSystem) gSystem->ProcessEvents(); 
     }
 
@@ -484,6 +490,7 @@ private:
 
    std::string fDefinitionName;
    DetectorView fDetectorView;
+   MetaMonitor fMetaMonitor;
 
    std::vector<TCanvas*> fCanvases;
    

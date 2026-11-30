@@ -20,6 +20,7 @@
 // Project Headers
 // DetectorView.h first: TimeFrameHeader.h (via TFSlicerUnpacker.h) leaves "#pragma pack(2)" open.
 #include "DetectorView.h"
+#include "MetaMonitor.h"
 #include "TFSlicerUnpacker.h"
 #include "UnpackTdc.h"
 #include "KTimer.cxx" 
@@ -90,6 +91,8 @@ struct OnlineAnalysisTrigger : fair::mq::Device
         // Detector view: time relative to the trigger, same ranges as the FEM view; one event per slice
         DetectorView::Ranges hr{2000, -1000000, 1000000, 200000, "Rel Time [ps]"};
         DetectorView::Ranges lr{2000, -1000, 1000, 200, "Rel Time [ns]"};
+        // META frames: FEs left out of the slices because they throttled; one count per FE and heartbeat frame
+        fMetaMonitor.Configure(fServer, "HBF");
         fDetectorView.Configure(fServer, fDefinitionName, fChannelMapName, hr, lr, true);
         fDetectorView.Reload();
 
@@ -123,6 +126,7 @@ struct OnlineAnalysisTrigger : fair::mq::Device
             if (h) h->Reset();
         }
         fDetectorView.Reset();
+        fMetaMonitor.Reset();
         fLastTrigTime = 0;
         fFirstTrigTime = 0;
         fMsgCount = 0;
@@ -159,6 +163,9 @@ struct OnlineAnalysisTrigger : fair::mq::Device
     {
         fUnpacker.set_data(data, size);
         fUnpacker.unpack();
+        for (const auto& st : fUnpacker.get_fem_status()) {
+            fMetaMonitor.Count(st.fem_id, st.is_meta);
+        }
         
         size_t num_slices = fUnpacker.get_num_slices();
 
@@ -374,6 +381,7 @@ if (is_hr) {
     
     void UpdateDisplay() {
         fDetectorView.UpdateCanvases();
+        fMetaMonitor.Update();
         if (gSystem) gSystem->ProcessEvents(); 
     }
 
@@ -382,6 +390,7 @@ private:
     std::string fChannelMapName;
     std::string fDefinitionName;
     DetectorView fDetectorView;
+    MetaMonitor fMetaMonitor;
     TFSlicerUnpacker fUnpacker;
     uint64_t fMsgCount = 0;
     
