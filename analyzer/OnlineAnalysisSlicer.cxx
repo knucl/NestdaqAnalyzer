@@ -321,7 +321,7 @@ struct OnlineAnalysisTrigger : fair::mq::Device
                                   Form("FEM %s TOT Ch %d-%d", ip_str.c_str(), page*16, (page+1)*16-1), 
                                   800, 800);
             c->Divide(4, 4);
-            for(int p=1; p<=16; ++p) c->cd(p)->SetLogy(); // Set Log Y for TOT Summary
+            //for(int p=1; p<=16; ++p) c->cd(p)->SetLogy(); // Set Log Y for TOT Summary
             fCanvasesTOT[fem_id].push_back(c);
             fServer->Register(Form("/FEM_%s/Canvas_TOT", ip_str.c_str()), c);
         }
@@ -344,7 +344,7 @@ struct OnlineAnalysisTrigger : fair::mq::Device
                 // LRTDC: TOT Range 0 to 200 (仮)
                 fMapTOT[fem_id][i] = new TH1F(Form("h1_tot_%s_ch%d", ip_str.c_str(), i), 
                                               Form("FEM %s TOT Ch%d;TOT;Counts", ip_str.c_str(), i), 
-                                              1000, 0, 200); 
+                                              200, 0, 200); 
             } 
 
             if (fServer) {
