@@ -63,3 +63,4 @@ set(NESTDAQ_UNPACKER_DIR ${CMAKE_SOURCE_DIR}/unpacker)
 # ------------------------------------------------------------------------------
 add_subdirectory(NestdaqTFSlicer)
 add_subdirectory(analyzer)
+add_subdirectory(tools)
