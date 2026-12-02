@@ -6,7 +6,7 @@
 //   /Detector/<name>[/<plane>]/h_<name>_multi      hits per event (only when events are used)
 //   /Detector/<name>[/<plane>]/TDC/, TOT/          one histogram per channel (HR ranges until
 //                                                  the first hit shows the FE is an LR-TDC)
-//   /Detector/<name>[/<plane>]/Canvases/           32 channels per 8x4 canvas
+//   /Detector/<name>[/<plane>]/Canvases/           16 channels per 4x4 canvas (like the Slicer FEM view)
 //   /Detector/h2_unmapped                          hits on FE channels not in the map
 //
 // Usage:
@@ -292,13 +292,14 @@ private:
                 fServer->Register((s.dir + "/TOT").c_str(), s.tot[b]);
             }
         }
-        for (int first = 0; first < s.nbins; first += 32) {
-            const int last = std::min(first + 32, s.nbins) - 1;
+        constexpr int kCols = 4, kRows = 4, kPerCanvas = kCols * kRows;
+        for (int first = 0; first < s.nbins; first += kPerCanvas) {
+            const int last = std::min(first + kPerCanvas, s.nbins) - 1;
             const std::string range = ChannelLabel(d, s, first) + " - " + ChannelLabel(d, s, last);
             for (const bool is_tot : {false, true}) {
-                auto* c = new TCanvas(("c_" + s.name + (is_tot ? "_tot_" : "_tdc_") + std::to_string(first / 32)).c_str(),
-                                      (s.title + (is_tot ? " TOT " : " TDC ") + range).c_str(), 1600, 1000);
-                c->Divide(8, 4);
+                auto* c = new TCanvas(("c_" + s.name + (is_tot ? "_tot_" : "_tdc_") + std::to_string(first / kPerCanvas)).c_str(),
+                                      (s.title + (is_tot ? " TOT " : " TDC ") + range).c_str(), 1200, 1000);
+                c->Divide(kCols, kRows);
                 for (int b = first; b <= last; ++b) {
                     c->cd(b - first + 1);
                     if (is_tot) {
